@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sync"
 	"time"
 )
 
@@ -39,10 +40,18 @@ func main() {
 
 	urls := os.Args[1:]
 	start := time.Now()
+	var wg sync.WaitGroup
 
 	for _, url := range urls {
-		checkWebsite(url)
+		wg.Add(1)
+
+		go func(url string) {
+			defer wg.Done()
+			checkWebsite(url)
+		}(url)
 	}
+
+	wg.Wait()
 
 	fmt.Printf("\nChecked %d websites in %v\n",
 		len(urls), time.Since(start))
