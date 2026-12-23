@@ -33,9 +33,17 @@ func checkWebsite(url string) {
 
 func main() {
 	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run . <url>")
+		fmt.Println("Usage: go run . <url1> <url2> ...")
 		return
 	}
 
-	checkWebsite(os.Args[1])
+	urls := os.Args[1:]
+	start := time.Now()
+
+	for _, url := range urls {
+		checkWebsite(url)
+	}
+
+	fmt.Printf("\nChecked %d websites in %v\n",
+		len(urls), time.Since(start))
 }
