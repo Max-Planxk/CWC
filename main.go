@@ -9,13 +9,17 @@ import (
 )
 
 func main() {
+	if len(os.Args) == 1 {
+		runInteractive()
+		return
+	}
+
 	workers := flag.Int("workers", 5, "Maximum concurrent checks")
 	timeout := flag.Duration("timeout", 5*time.Second, "HTTP request timeout")
 	file := flag.String("file", "", "Path to a URL list")
 	flag.Parse()
 
 	urls := flag.Args()
-
 	if *file != "" {
 		fileURLs, err := readURLs(*file)
 		if err != nil {
@@ -31,18 +35,25 @@ func main() {
 		os.Exit(2)
 	}
 
+	if !runBatch(urls, *workers, *timeout) {
+		os.Exit(1)
+	}
+}
+
+func runBatch(urls []string, workers int, timeout time.Duration) bool {
 	start := time.Now()
-	client := &http.Client{Timeout: *timeout}
+	client := &http.Client{Timeout: timeout}
 	defer client.CloseIdleConnections()
 
-	results := runChecks(client, urls, *workers)
+	results := runChecks(client, urls, workers)
 	healthy, httpErrors, requestErrors := 0, 0, 0
 
 	for result := range results {
 		switch {
 		case result.Err != nil:
 			requestErrors++
-			fmt.Printf("REQUEST ERROR | %s | %v\n", result.URL, result.Err)
+			fmt.Printf("REQUEST ERROR | %s | %v | %v\n",
+				result.URL, result.Duration, result.Err)
 		case result.StatusCode >= 200 && result.StatusCode < 300:
 			healthy++
 			fmt.Printf("HEALTHY | %s | HTTP %d | %v\n",
@@ -56,4 +67,6 @@ func main() {
 
 	fmt.Printf("\nChecked %d | Healthy: %d | HTTP errors: %d | Request errors: %d | Total: %v\n",
 		len(urls), healthy, httpErrors, requestErrors, time.Since(start))
+
+	return httpErrors == 0 && requestErrors == 0
 }
