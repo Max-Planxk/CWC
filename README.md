@@ -34,6 +34,10 @@ Go is required to build the executable. Run `./cwc.exe` on Windows after buildin
 
 The interactive menu opens when no arguments are provided. Exit codes in argument mode: 0 = all healthy, 1 = at least one check failed, 2 = invalid input.
 
+## CLI Demo
+
+![CWC interactive mode and concurrent website check](assets/fAHHH.png)
+
 ## Architecture
 
 ```text
