@@ -1,39 +1,30 @@
 package main
 
 import (
+	"flag"
 	"fmt"
 	"net/http"
 	"os"
-	"sync"
 	"time"
 )
 
 func main() {
-	if len(os.Args) < 2 {
-		fmt.Println("Usage: go run . <url1> <url2> ...")
-		return
+	workers := flag.Int("workers", 5, "Maximum concurrent checks")
+	timeout := flag.Duration("timeout", 5*time.Second, "HTTP request timeout")
+	flag.Parse()
+
+	urls := flag.Args()
+	if len(urls) == 0 || *workers < 1 || *timeout <= 0 {
+		fmt.Fprintln(os.Stderr, "Provide URLs, positive workers and timeout.")
+		flag.Usage()
+		os.Exit(2)
 	}
 
-	urls := os.Args[1:]
 	start := time.Now()
-	client := &http.Client{Timeout: 5 * time.Second}
+	client := &http.Client{Timeout: *timeout}
 	defer client.CloseIdleConnections()
 
-	results := make(chan Result)
-	var wg sync.WaitGroup
-
-	for _, url := range urls {
-		wg.Add(1)
-		go func(url string) {
-			defer wg.Done()
-			results <- checkWebsite(client, url)
-		}(url)
-	}
-
-	go func() {
-		wg.Wait()
-		close(results)
-	}()
+	results := runChecks(client, urls, *workers)
 
 	healthy, httpErrors, requestErrors := 0, 0, 0
 
