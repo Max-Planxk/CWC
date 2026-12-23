@@ -1,3 +1,4 @@
+![CWC — Concurrent Website Checker](assets/banner.png)
 # CWC — Concurrent Website Checker
 
 A lightweight command-line website availability checker built in Go. It uses goroutines, channels and a bounded worker pool to check multiple HTTP endpoints concurrently without spawning unlimited requests.
