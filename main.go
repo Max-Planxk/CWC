@@ -11,9 +11,20 @@ import (
 func main() {
 	workers := flag.Int("workers", 5, "Maximum concurrent checks")
 	timeout := flag.Duration("timeout", 5*time.Second, "HTTP request timeout")
+	file := flag.String("file", "", "Path to a URL list")
 	flag.Parse()
 
 	urls := flag.Args()
+
+	if *file != "" {
+		fileURLs, err := readURLs(*file)
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "Cannot read URL file:", err)
+			os.Exit(2)
+		}
+		urls = append(urls, fileURLs...)
+	}
+
 	if len(urls) == 0 || *workers < 1 || *timeout <= 0 {
 		fmt.Fprintln(os.Stderr, "Provide URLs, positive workers and timeout.")
 		flag.Usage()
@@ -25,7 +36,6 @@ func main() {
 	defer client.CloseIdleConnections()
 
 	results := runChecks(client, urls, *workers)
-
 	healthy, httpErrors, requestErrors := 0, 0, 0
 
 	for result := range results {

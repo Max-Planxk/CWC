@@ -1,0 +1,5 @@
+# Example websites
+https://example.com
+https://github.com
+https://en.wikipedia.org
+https://example.invalid
